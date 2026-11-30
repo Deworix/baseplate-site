@@ -41,7 +41,7 @@
       "@type": "Article",
       "headline": "Roblox: attempt to index nil with — what it means and how to fix it",
       "datePublished": "2026-07-28",
-      "dateModified": "2026-07-28",
+      "dateModified": "2026-11-30",
       "author": { "@type": "Organization", "name": "Baseplate", "url": "https://baseplatedev.com/" },
       "publisher": { "@id": "https://baseplatedev.com/#organization" },
       "mainEntityOfPage": "https://baseplatedev.com/roblox-attempt-to-index-nil.html"
@@ -172,6 +172,7 @@ end</code></pre>
       <li>Check the Explorer while the game is running, not while it is stopped — the runtime hierarchy is what matters.</li>
       <li>If it only fails sometimes, treat it as a race and fix the timing, not the symptom.</li>
     </ol>
+    <p>Does it only break on the first spawn? <a href="luau-error-decoder.html#check-index-nil">Give a teammate the fresh-player test.</a></p>
 
     <div class="guide-note"><p><strong>Why AI-written code hits this so often:</strong> a model can produce syntactically perfect Luau while guessing your instance names, your folder structure and the order things load in. Those guesses only fail at runtime, which is exactly what a code review cannot catch — the <a href="ai-written-luau-breaks-in-studio.html">runtime failure guide</a> works through four of these in detail.</p></div>
 

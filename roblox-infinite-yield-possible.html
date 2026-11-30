@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <title>Roblox: Infinite yield possible on WaitForChild — how to fix it</title>
-<meta name="description" content="The infinite yield warning means your script is stuck forever, not that it failed. The six reasons WaitForChild never returns, and how to write one that cannot hang.">
+<meta name="description" content="Find which child WaitForChild is waiting for, check whether it arrives, and handle a timeout in Roblox Studio. Includes a playtest you can share.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://baseplatedev.com/roblox-infinite-yield-possible.html">
 <meta property="og:title" content="Roblox: Infinite yield possible on WaitForChild">
-<meta property="og:description" content="It is a warning, not an error — which is why the rest of your script silently never runs.">
+<meta property="og:description" content="Check whether the missing child arrives and repeat the same player action in Studio.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://baseplatedev.com/roblox-infinite-yield-possible.html">
 <meta property="og:image" content="https://baseplatedev.com/og.jpg">
@@ -41,7 +41,7 @@
       "@type": "Article",
       "headline": "Roblox: Infinite yield possible on WaitForChild — how to fix it",
       "datePublished": "2026-07-28",
-      "dateModified": "2026-07-28",
+      "dateModified": "2026-11-30",
       "author": { "@type": "Organization", "name": "Baseplate", "url": "https://baseplatedev.com/" },
       "publisher": { "@id": "https://baseplatedev.com/#organization" },
       "mainEntityOfPage": "https://baseplatedev.com/roblox-infinite-yield-possible.html"
@@ -60,7 +60,7 @@
         {
           "@type": "Question",
           "name": "What does \"Infinite yield possible\" mean in Roblox?",
-          "acceptedAnswer": { "@type": "Answer", "text": "It means a WaitForChild call has been waiting more than five seconds and Roblox is telling you it may never return. It is a warning, not an error: the script has not crashed, it is paused at that line and everything after it will never run. That is why the symptom is usually a feature that silently does nothing rather than a red message." }
+          "acceptedAnswer": { "@type": "Answer", "text": "A WaitForChild call without a timeout has been waiting for more than five seconds. The thread can resume if the requested child appears later." }
         },
         {
           "@type": "Question",
@@ -75,7 +75,7 @@
         {
           "@type": "Question",
           "name": "Is infinite yield an error?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No, and that is what makes it dangerous. Because it is only a warning, error handling does not trigger, pcall does not catch it, and the thread simply stays parked. A test that only checks for red errors in Output will pass while the feature is entirely dead." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Roblox logs a warning. Check whether the child appears later and the feature works when you repeat the player action." }
         }
       ]
     }
@@ -108,9 +108,9 @@
 <main class="legal-wrap">
   <p class="eyebrow"><span class="eyebrow-dot"></span>Error reference</p>
   <h1>Roblox: “Infinite yield possible on …”</h1>
-  <p class="lede">This one is worse than an error, because it is only a warning. Your script did not crash — it stopped, permanently, at that line. Everything below it will never run, nothing turns red, and the bug presents as a button that simply does nothing.</p>
+  <p class="lede">Your shop button does nothing. Output says “Infinite yield possible.” The thread that sets up the shop may still be waiting for a child. Does it arrive late, or does it never appear?</p>
 
-  <div class="guide-note"><p><strong>What it means:</strong> a <span class="mono">WaitForChild</span> has been waiting more than five seconds. Roblox prints the warning once and keeps waiting. <span class="mono">pcall</span> will not catch it, error handlers will not fire, and the thread stays parked until the place shuts down.</p></div>
+  <div class="guide-note"><p>A <span class="mono">WaitForChild</span> call without a timeout can warn after five seconds. It keeps waiting and can resume when the child appears. <a href="https://create.roblox.com/docs/reference/engine/classes/Instance#WaitForChild">Roblox API reference</a></p></div>
 
   <div class="legal-prose">
     <h2>The fix that applies in every case</h2>
@@ -126,7 +126,8 @@ if not gui then
 end</code></pre>
     <p>A timeout is not a fix for the underlying cause, but it converts an invisible failure into a visible one — and on a live server that is the difference between a bug report you can act on and a player saying “the shop is broken sometimes”.</p>
 
-    <h2>Why it never arrives</h2>
+    <p>Need a second pair of eyes? <a href="luau-error-decoder.html#check-infinite-yield">Give a teammate the missing-child test.</a></p>
+    <h2>Why the child might be missing</h2>
     <ol>
       <li><strong>Name or case is wrong.</strong> <span class="mono">WaitForChild("mainGui")</span> waits forever for something called <span class="mono">MainGui</span>. Lookups are exact.</li>
       <li><strong>Wrong parent.</strong> The script assumes a flat layout, someone moved the object into a folder, and the wait is now aimed at the wrong place.</li>

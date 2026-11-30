@@ -15,6 +15,8 @@
   var RULES = [
     {
       id: 'index-nil',
+      check: 'Can a fresh player use the feature?',
+      steps: ['Start a fresh Studio playtest. In Output, select the side that logged the error.', 'Try the affected action as soon as you spawn, then try it again after the game has loaded.', 'Compare what the player saw on each attempt and whether the same nil error appeared.'],
       re: /attempt to index (?:nil|a nil value)(?: with(?: key)? ['"]?([\w.]+)['"]?)?/i,
       title: 'Something before the dot does not exist',
       why: function (m) {
@@ -35,10 +37,12 @@
     },
     {
       id: 'infinite-yield',
+      check: 'Does the missing object ever arrive?',
+      steps: ['Start a fresh playtest and repeat the action that produced the warning.', 'On the side that logged the warning, look under the named parent in Explorer. Watch for the child to appear.', 'Try the feature again. Report whether it worked, arrived late or stayed stuck.'],
       re: /infinite yield possible on ['"]?(.+?)['"]?\s*$/im,
-      title: 'A WaitForChild will never return',
+      title: 'WaitForChild is still waiting',
       why: function (m) {
-        return 'This is a warning, not an error: the script is parked at that line forever and everything after it never runs.' +
+        return 'This thread paused until the requested child appears. It can still resume after the warning.' +
           (m[1] ? ' It is waiting on ' + m[1].trim() + '.' : '');
       },
       causes: [
@@ -54,6 +58,8 @@
     },
     {
       id: 'not-valid-member',
+      check: 'Is the child there when the action runs?',
+      steps: ['Play on the client or server that reported the error.', 'Repeat the action and inspect the parent in Explorer. Check the exact child name and when it appears.', 'Repeat after the child appears, if it does. Compare the visible result and Output.'],
       re: /(\S+) is not a valid member of (\S+)/i,
       title: 'That child is not there right now',
       why: function (m) {
@@ -69,6 +75,8 @@
     },
     {
       id: 'call-nil',
+      check: 'Does the first call work after joining?',
+      steps: ['Start a new playtest and use the affected control once.', 'At the reported line, inspect the value being called and check its type.', 'Use the control again after setup finishes. Record which attempt failed and what happened on screen.'],
       re: /attempt to call a (?:nil|table|string|number) value(?: \(([\w.]+) ['"]?([\w.]+)['"]?\))?/i,
       title: 'You called something that is not a function',
       why: function (m) {
@@ -85,6 +93,8 @@
     },
     {
       id: 'arith-nil',
+      check: 'Does the first change to a number work?',
+      steps: ['Use a fresh test profile in an isolated test experience.', 'Trigger the first action that changes the affected number. Note its value before and after.', 'Repeat once on the same profile. Compare the visible values and the arithmetic error in Output.'],
       re: /attempt to perform arithmetic \(([^)]+)\) on (?:a )?(nil|string|boolean|table)(?: value)?(?: \(([\w.]+) ['"]?([\w.]+)['"]?\))?/i,
       title: 'Doing maths on something that is not a number',
       why: function (m) {
@@ -100,6 +110,8 @@
     },
     {
       id: 'compare-nil',
+      check: 'Does the condition work before the value is set?',
+      steps: ['Start the affected feature in a fresh playtest.', 'At the comparison, inspect both operands and their types on the first attempt.', 'Repeat when the expected value is available. Report whether the player got the intended result each time.'],
       re: /attempt to compare (?:(\w+) with (\w+)|(?:a )?nil)/i,
       title: 'Comparing a value that is not there',
       why: function (m) {
@@ -113,6 +125,8 @@
     },
     {
       id: 'module-error',
+      check: 'Which error appears first on a fresh run?',
+      steps: ['Stop Play, clear Output and start a new session.', 'Trigger the feature that loads the module. Read the earliest error on the same side of the session.', 'After a change, restart Play and repeat the same action so the module loads afresh.'],
       re: /requested module experienced an error while loading/i,
       title: 'A ModuleScript failed while loading',
       why: function () {
@@ -127,6 +141,8 @@
     },
     {
       id: 'timeout',
+      check: 'Can the action finish before the script times out?',
+      steps: ['Use a local test copy with the same starting state.', 'Trigger the slow action once. Note what stopped responding and the script named in Output.', 'Restart the copy and repeat with the same input after the change. Check that the action actually finishes.'],
       re: /(?:script timeout|exhausted allowed execution time)/i,
       title: 'A script ran too long without yielding',
       why: function () {
@@ -141,6 +157,8 @@
     },
     {
       id: 'cast',
+      check: 'Which input reaches the Roblox API?',
+      steps: ['In a local playtest, repeat the action that produces the cast error.', 'Inspect the argument at the reported call and compare its type with the API parameter.', 'Repeat with the same player input after the change. Check both Output and the visible result.'],
       re: /unable to cast (?:value to |)(.+)/i,
       title: 'Wrong type passed to a Roblox API',
       why: function (m) {
@@ -154,6 +172,8 @@
     },
     {
       id: 'http-disabled',
+      check: 'Can the feature complete its HTTP request?',
+      steps: ['Open a separate test experience and use a test endpoint you control.', 'Repeat the feature that makes the request. Inspect the HTTP setting for this test experience and the server Output.', 'After correcting the test setup, repeat the same action and check the response and the feature that uses it.'],
       re: /http requests are not enabled|http is not enabled/i,
       title: 'HttpService is off for this place',
       why: function () {
@@ -163,7 +183,9 @@
     },
     {
       id: 'datastore-queue',
-      re: /request was added to (?:the )?queue|datastore request/i,
+      check: 'Did the queued save survive a rejoin?',
+      steps: ['Use a separate published test experience and a disposable test profile. Note the starting value.', 'Repeat the action that originally queued a save. Record the expected value and watch server Output.', 'Leave and rejoin after the save should have finished. Compare the loaded value with the one you recorded.'],
+      re: /request was added to (?:the )?queue|datastore request.{0,80}(?:throttl|queued)/i,
       title: 'DataStore throttling',
       why: function () {
         return 'You are over the request budget, so calls are being queued instead of executed. A queued save may not complete before a server shuts down.';
@@ -177,7 +199,9 @@
     },
     {
       id: 'datastore-api',
-      re: /datastore.*(?:not available|api services|studio access)|403.*datastore/i,
+      check: 'Can Studio read a known test value?',
+      steps: ['Use a separate published test experience with a disposable key whose value you know.', 'Check Studio API access in the test experience and read the key from a server script.', 'Compare the returned value with the known one. Report the access error if the read still fails.'],
+      re: /datastore.*(?:not available|api services|studio access|StudioAccessToApisNotAllowed)|403.*datastore|StudioAccessToApisNotAllowed/i,
       title: 'DataStores are not available here',
       why: function () {
         return 'The place cannot reach DataStore services at all.';
@@ -190,6 +214,8 @@
     },
     {
       id: 'remote-args',
+      check: 'Does a normal player action send every argument?',
+      steps: ['Start a local playtest and use the affected control as a player.', 'Inspect the values received at the reported call, in order. Check which required value is missing.', 'Repeat the same input after the change. Confirm the expected game action happens once.'],
       re: /(?:argument \d+ missing or nil|missing argument)/i,
       title: 'A required argument was not passed',
       why: function () {
@@ -229,6 +255,90 @@
     return n;
   }
 
+  // The share URL is built exclusively from the canonical page and a built-in rule.
+  function checkUrl(rule) {
+    return document.querySelector('link[rel="canonical"]').href + '#check-' + rule.id;
+  }
+
+  async function copyText(text, status, confirmation) {
+    status.replaceChildren();
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = confirmation;
+    } catch {
+      status.textContent = 'Select and copy the text below.';
+      const manual = el('textarea', 'dec-manual');
+      manual.readOnly = true;
+      manual.value = text;
+      manual.setAttribute('aria-label', 'Text to copy');
+      status.appendChild(manual);
+      manual.focus();
+      manual.select();
+    }
+  }
+
+  function shareActions(rule) {
+    const group = el('div', 'dec-share');
+    const actions = el('div', 'dec-actions');
+    const copy = el('button', 'btn btn-primary btn-sm', 'Copy playtest link');
+    copy.type = 'button';
+    const preview = el('a', 'btn btn-ghost btn-sm', 'Preview the test');
+    preview.href = '#check-' + rule.id;
+    const status = el('div', 'dec-hint');
+    status.setAttribute('role', 'status');
+    copy.addEventListener('click', () => copyText(checkUrl(rule), status, 'Link copied. Send it with the game build and the player action to repeat.'));
+    actions.append(copy, preview);
+    group.append(actions, el('p', 'dec-hint', 'Share the steps with a teammate. Your Output and project names stay here.'), status);
+    return group;
+  }
+
+  function setupSharedCheck() {
+    const panel = document.getElementById('dec-check');
+    const title = document.getElementById('dec-check-title');
+    const originalTitle = title.textContent;
+    const kicker = document.getElementById('dec-kicker');
+    const steps = document.getElementById('dec-steps');
+    const outcome = document.getElementById('dec-outcome');
+    const reply = document.getElementById('dec-reply');
+    const status = document.getElementById('dec-reply-status');
+    const forwardStatus = document.getElementById('dec-forward-status');
+    let rule;
+    function display() {
+      rule = RULES.find(candidate => '#check-' + candidate.id === location.hash);
+      panel.hidden = !rule;
+      document.body.classList.toggle('viewing-check', !!rule);
+      title.textContent = rule ? rule.check : originalTitle;
+      kicker.textContent = rule ? 'Shared playtest' : 'Free tool';
+      outcome.value = '';
+      reply.disabled = true;
+      status.replaceChildren();
+      forwardStatus.replaceChildren();
+      if (!rule) return;
+      steps.replaceChildren(...rule.steps.map(step => el('li', null, step)));
+      title.focus({ preventScroll: true });
+      title.parentElement.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    document.getElementById('dec-forward').addEventListener('click', () => {
+      if (rule) copyText(checkUrl(rule), forwardStatus, 'Link copied. Tell your tester which build and player action to try.');
+    });
+    outcome.addEventListener('change', () => {
+      reply.disabled = !outcome.value;
+      status.replaceChildren();
+    });
+    reply.addEventListener('click', () => {
+      if (!rule || !outcome.value) return;
+      const result = outcome.selectedOptions[0].textContent;
+      copyText(rule.check + '\n' + result + '.\n' + checkUrl(rule), status, 'Reply copied. Paste it into your conversation.');
+    });
+    window.addEventListener('hashchange', display);
+    display();
+    return () => {
+      if (!rule) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      display();
+    };
+  }
+
   function render(text, host) {
     host.textContent = '';
     var hit = decode(text);
@@ -254,6 +364,7 @@
     }
 
     card.appendChild(el('p', 'dec-why', r.why(hit.match)));
+    card.appendChild(shareActions(r));
 
     if (r.causes && r.causes.length) {
       card.appendChild(el('h3', null, 'Most likely causes'));
@@ -283,8 +394,10 @@
     var run = document.getElementById('dec-run');
     var demo = document.getElementById('dec-demo');
     if (!input || !out || !run) return;
+    var closeSharedCheck = setupSharedCheck();
 
     function go() {
+      closeSharedCheck();
       var v = input.value.trim();
       if (!v) { out.textContent = ''; out.appendChild(el('p', 'dec-hint', 'Paste an error from the Output window above.')); return; }
       try { render(v, out); }

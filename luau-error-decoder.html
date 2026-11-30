@@ -84,6 +84,21 @@
   .dec-hint { color:var(--faint); font-size:13px; line-height:1.65; }
   .dec-empty { border:1px dashed var(--line-2); border-radius:var(--r-plate); padding:20px; margin-top:22px; }
   .dec-empty p { margin:0 0 8px; }
+  .dec-share { margin-top:18px; }
+  .dec-share p, .dec-check p { margin:8px 0; }
+  .dec-check { scroll-margin-top:76px; margin:24px 0 32px; padding:clamp(18px,4vw,32px); border:1px solid var(--accent-line); border-radius:var(--r-plate); background:var(--surface-1); }
+  .viewing-check .legal-wrap { padding-top:clamp(20px,4vw,48px); }
+  .viewing-check .mcta, .viewing-check .dec-intro .lede { display:none; }
+  .dec-intro { scroll-margin-top:82px; }
+  .dec-check ol { padding-left:1.6em; line-height:1.55; }
+  .dec-check li { padding-left:.35em; margin:10px 0; }
+  .dec-check li::marker { color:var(--accent-2); font-family:var(--font-mono); }
+  .dec-check label { display:block; font-weight:650; margin-top:20px; }
+  .dec-check button:disabled { opacity:.5; cursor:default; box-shadow:none; }
+  .dec-check select, .dec-manual { color:var(--text); background:var(--bg,#0b0d12); border:1px solid var(--line-2); border-radius:6px; padding:10px; max-width:100%; }
+  .dec-manual { width:100%; box-sizing:border-box; margin:8px 0; }
+  .dec-check .dec-link { margin:10px 16px 0 0; }
+  .dec-check-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
   .guide-cta { border:1px solid var(--accent-line); background:var(--accent-weak); border-radius:var(--r-plate); padding:24px; margin-top:44px; }
   .guide-cta h2 { margin-top:0; }
   .guide-cta .btn { margin-top:14px; }
@@ -101,9 +116,34 @@
 </nav>
 
 <main class="legal-wrap">
-  <p class="eyebrow"><span class="eyebrow-dot"></span>Free tool</p>
-  <h1>Roblox Luau error decoder</h1>
-  <p class="lede">Paste the red line from the Output window. You get what it actually means, the causes worth checking in order, and the fix — without reading four forum threads first.</p>
+  <header class="dec-intro">
+    <p class="eyebrow"><span class="eyebrow-dot"></span><span id="dec-kicker">Free tool</span></p>
+    <h1 id="dec-check-title" tabindex="-1">Roblox Luau error decoder</h1>
+    <p class="lede">Paste a line from Studio Output. See what to check, then send a teammate a short playtest they can run in your game.</p>
+  </header>
+
+  <section id="dec-check" class="dec-check" aria-labelledby="dec-check-title" hidden>
+    <div class="dec-check-head">
+      <p class="eyebrow">In Roblox Studio</p>
+      <button type="button" id="dec-forward" class="btn btn-ghost btn-sm">Copy playtest link</button>
+    </div>
+    <div id="dec-forward-status" role="status" class="dec-hint"></div>
+    <ol id="dec-steps"></ol>
+    <label for="dec-outcome">What happened in your test?</label>
+    <div class="dec-actions">
+      <select id="dec-outcome">
+        <option value="">Choose your observation</option>
+        <option value="reproduced">I reproduced the issue</option>
+        <option value="clear">I couldn't reproduce it this time</option>
+        <option value="blocked">I couldn't run the test</option>
+      </select>
+      <button class="btn btn-primary btn-sm" type="button" id="dec-reply" disabled>Copy my reply</button>
+    </div>
+    <p class="dec-hint">Paste your reply into the conversation where you got the link.</p>
+    <div id="dec-reply-status" role="status" class="dec-hint"></div>
+    <a class="dec-link" href="index.html?utm_source=studio_retest&amp;utm_medium=referral&amp;utm_campaign=teammate_playtest#demo">See how Baseplate runs a Studio playtest →</a>
+    <a class="dec-link" href="#dec-input">Check a different error</a>
+  </section>
 
   <label for="dec-input" class="eyebrow">Paste the Output line</label>
   <textarea id="dec-input" spellcheck="false" autocomplete="off" placeholder="ServerScriptService.Tycoon:46: attempt to index nil with 'Humanoid'"></textarea>
@@ -113,19 +153,19 @@
   </div>
   <div id="dec-output" aria-live="polite"></div>
 
-  <div class="dec-note"><p><strong>Nothing is uploaded.</strong> This page declares <span class="mono">connect-src 'none'</span>, so it cannot make a network request at all — your code and error messages stay in the browser.</p></div>
+  <div class="dec-note"><p><strong>Your Output stays in this browser.</strong> A playtest link contains only the kind of error you selected.</p></div>
 
   <div class="legal-prose">
     <h2>What it covers</h2>
     <p>The messages AI-written Luau produces most often, plus the ones that mislead people the most: <span class="mono">attempt to index nil with</span>, infinite yield warnings, “is not a valid member of”, calling a nil value, arithmetic and comparison on nil, module load failures, script timeouts, cast errors, HttpService being disabled, DataStore throttling and missing remote arguments.</p>
-    <p>Two of these are worth knowing about even before you hit them. An <strong>infinite yield</strong> is only a warning, so your script silently stops forever instead of erroring. And <strong>“requested module experienced an error while loading”</strong> is never the real problem — the real error is the first one in Output, above it.</p>
+    <p>An <strong>infinite yield</strong> warning means a thread is still waiting for a child. If the child appears later, the thread can resume. For a <strong>module loading error</strong>, look earlier in Output for the first failure on the same side.</p>
 
     <h2>Why AI-written code lands here so often</h2>
     <p>A model can write syntactically perfect Luau while guessing your instance names, your folder layout and the order things load in. Those guesses only fail at runtime, which is exactly what a code review cannot catch. If you want the pattern rather than the individual message, the <a href="ai-written-luau-breaks-in-studio.html">runtime failure guide</a> works through four of them with copyable tests.</p>
 
     <div class="guide-cta">
       <h2>Or let the agent read the error itself</h2>
-      <p>Baseplate points the AI plan you already pay for at a live Roblox Studio session: it playtests, reads the real stack trace, fixes the cause and re-runs until the console is clean. Free plan, no credits.</p>
+      <p>Connect your own Claude Code, Codex or Cursor CLI to Studio. Ask your agent to reproduce one error, review the change, then repeat the same player action in your game. Start on the free plan.</p>
       <a class="btn btn-primary" href="index.html?utm_source=error_decoder&amp;utm_medium=organic&amp;utm_campaign=tool_20260728#download">Download Baseplate free</a>
     </div>
   </div>
@@ -149,6 +189,6 @@
   <a class="btn btn-primary btn-sm" href="index.html#download">Download free</a>
 </aside>
 
-<script src="luau-error-decoder.js"></script>
+<script src="luau-error-decoder.js?v=20261130"></script>
 </body>
 </html>

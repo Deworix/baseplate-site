@@ -41,7 +41,7 @@
       "@type": "Article",
       "headline": "Roblox DataStore not saving — the seven real causes and fixes",
       "datePublished": "2026-07-28",
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-11-30",
       "author": { "@type": "Organization", "name": "Baseplate", "url": "https://baseplatedev.com/" },
       "publisher": { "@id": "https://baseplatedev.com/#organization" },
       "mainEntityOfPage": "https://baseplatedev.com/roblox-datastore-not-saving.html"
@@ -167,6 +167,7 @@ end)</code></pre>
       <li>Watch Output for throttling warnings while doing it — a save that queues is a save that may not land before shutdown.</li>
       <li>Read the value back without cache and compare it with the expected value. <a href="https://create.roblox.com/docs/cloud-services/data-stores/versioning-listing-and-caching#disable-caching">Roblox cache guidance</a></li>
     </ol>
+    <p>Saw a queue warning? <a href="luau-error-decoder.html#check-datastore-queue">Give a teammate the save-and-rejoin test.</a></p>
 
     <div class="guide-cta">
       <h2>Turn your save bug into one repeatable test</h2>
